@@ -1,0 +1,102 @@
+SWITCH in Power BI (DAX)
+
+SWITCH evaluates an expression once and returns a result based on the first matching value. It's a cleaner alternative to nested IF statements.
+
+Syntax
+dax
+SWITCH(<expression>, <value1>, <result1>, [<value2>, <result2>, ...], [<else>])
+
+If nothing matches and you give no <else>, it returns BLANK.
+
+Common scenarios
+
+1. Mapping codes to labels (calculated column)
+
+dax
+Region Name =
+SWITCH(
+    Sales[RegionCode],
+    "N", "North",
+    "S", "South",
+    "E", "East",
+    "W", "West",
+    "Unknown"
+)
+
+2. Range-based logic with SWITCH(TRUE(), ...)
+
+This is the most useful pattern. Each condition is tested in order, and the first one that is true wins.
+
+dax
+Sales Category =
+SWITCH(
+    TRUE(),
+    Sales[Amount] >= 10000, "High",
+    Sales[Amount] >= 5000,  "Medium",
+    Sales[Amount] > 0,      "Low",
+    "No Sales"
+)
+
+Put the most restrictive conditions first, since evaluation stops at the first match.
+
+3. Dynamic measure selection with a slicer
+
+Create a disconnected table (e.g., Metric Selector with values "Sales", "Profit", "Quantity"), then:
+
+dax
+Selected Metric =
+SWITCH(
+    SELECTEDVALUE('Metric Selector'[Metric]),
+    "Sales",    [Total Sales],
+    "Profit",   [Total Profit],
+    "Quantity", [Total Quantity],
+    BLANK()
+)
+
+This lets users toggle what a single chart displays.
+
+4. Time intelligence selector
+
+dax
+Sales Period =
+SWITCH(
+    SELECTEDVALUE('Period'[Name]),
+    "MTD", TOTALMTD([Total Sales], 'Date'[Date]),
+    "QTD", TOTALQTD([Total Sales], 'Date'[Date]),
+    "YTD", TOTALYTD([Total Sales], 'Date'[Date]),
+    [Total Sales]
+)
+
+5. Conditional formatting (returns a color)
+
+dax
+Status Color =
+SWITCH(
+    TRUE(),
+    [Achievement %] >= 1,   "#2E7D32",
+    [Achievement %] >= 0.8, "#F9A825",
+    "#C62828"
+)
+
+Use this under Conditional formatting → Format by → Field value.
+
+6. Handling multiple values for one result
+
+Use IN inside SWITCH(TRUE(), ...):
+
+dax
+Quarter =
+SWITCH(
+    TRUE(),
+    MONTH(Sales[Date]) IN {1,2,3},    "Q1",
+    MONTH(Sales[Date]) IN {4,5,6},    "Q2",
+    MONTH(Sales[Date]) IN {7,8,9},    "Q3",
+    "Q4"
+)
+Tips and pitfalls
+Return types must be compatible. All results should be the same data type (don't mix text and numbers).
+Always add an else value to avoid unexpected blanks.
+Order matters in SWITCH(TRUE(), ...) because the first true condition wins.
+Use SELECTEDVALUE for slicers, and provide a default as its second argument, since it returns BLANK if multiple values are selected.
+Prefer SWITCH over nested IF for readability when you have three or more branches.
+In Power Query (M), there is no SWITCH. Use if ... then ... else if ... or a merge/lookup table instead.
